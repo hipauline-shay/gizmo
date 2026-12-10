@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.15 — 2026-12-10
+
+- Fixed: the saved report now really comes back after a restart. In 1.0.14, opening the panel erased it before it could load.
+
 ## 1.0.14 — 2026-12-10
 
 - Works with Grok too. Add an xAI API key (from console.x.ai) and Gizmo uses Grok 4.7, about 15 cents per area, the cheapest of the three (change it with the `gizmo.grokModel` setting). xAI keeps requests for 30 days, and the privacy notice says so before your first Grok scan.

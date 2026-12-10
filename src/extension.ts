@@ -48,8 +48,7 @@ export function activate(context: vscode.ExtensionContext): void {
   let hasTriedRestore = false
 
   const handlePanelStateChange = (state: PanelState): void => {
-    if (services.current.areas.length === 0) return reportStore.clear()
-    if (state.status !== 'ready') return
+    if (services.current.areas.length === 0 || state.status !== 'ready') return
     reportStore.save({
       current: services.current,
       panel: {
@@ -61,6 +60,11 @@ export function activate(context: vscode.ExtensionContext): void {
       },
       items: savedItems,
     })
+  }
+
+  const clearReport = (): void => {
+    runClearAnalysis(services)
+    reportStore.clear()
   }
 
   const restoreSavedReport = (): void => {
@@ -148,7 +152,7 @@ export function activate(context: vscode.ExtensionContext): void {
       if (!request) return scan(() => runChooseFiles(services, 'new'))
       scan(() => runAnalysis(services, request.paths, request.flowQuestion, request))
     },
-    onClear: () => runClearAnalysis(services),
+    onClear: clearReport,
     onExport: () => void runExportBrief(services),
     onExportTickets: () => void runExportTickets(services),
     onAsk: (question, label) => void runAskAboutSelection(services, question, label),
@@ -210,7 +214,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('gizmo.configureProvider', () =>
       runConfigureProvider(services),
     ),
-    vscode.commands.registerCommand('gizmo.clearAnalysis', () => runClearAnalysis(services)),
+    vscode.commands.registerCommand('gizmo.clearAnalysis', clearReport),
     vscode.commands.registerCommand('gizmo.compareSpec', () => runCompareSpec(services)),
     vscode.commands.registerCommand('gizmo.exportTickets', () => runExportTickets(services)),
   )

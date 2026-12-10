@@ -24,4 +24,10 @@ const PRICE_PER_MILLION_TOKENS: Record<string, { input: number; output: number }
   'gpt-6.1-sol': { input: 2, output: 10 },
   'gpt-6.1-terra': { input: 1, output: 5 },
   'gpt-6-luna': { input: 0.1, output: 0.5 },
+  // xAI standard prices for prompts under 200K tokens, checked on docs.grok.com 2026-12-09.
+  'grok-4.7': { input: 2, output: 6 },
+  'grok-4.7-latest': { input: 2, output: 6 },
+  'grok-4.6': { input: 2, output: 6 },
+  'grok-4.5': { input: 2, output: 6 },
+  'grok-4.3': { input: 1.25, output: 2.5 },
 }

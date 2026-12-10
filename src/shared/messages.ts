@@ -2,6 +2,7 @@ import type { CombinedSummary, Evidence, GapAnalysis, ProductAnalysis } from '..
 import type { AnalysisMeta, ChatEntry } from '../analysis/types'
 import type { ErrorInfo } from '../utilities/errors'
 import type { ProviderId } from './ai-providers'
+import type { SavedItems } from './fix-items'
 
 export type PanelStatus = 'empty' | 'loading' | 'error' | 'ready'
 
@@ -54,7 +55,10 @@ export interface PanelState {
   provider?: ProviderId
 }
 
-export type ExtensionToWebviewMessage = { type: 'state'; state: PanelState }
+export type ExtensionToWebviewMessage =
+  | { type: 'state'; state: PanelState }
+  // Sent once when a report is restored after a restart, so checked and added items come back.
+  | { type: 'restoreItems'; items: SavedItems }
 
 export type WebviewToExtensionMessage =
   | { type: 'ready' }
@@ -76,6 +80,7 @@ export type WebviewToExtensionMessage =
   | { type: 'openEmail'; subject: string; body: string }
   | { type: 'addApiKey' }
   | { type: 'openKeyPage'; provider: ProviderId }
+  | { type: 'saveItems'; items: SavedItems }
 
 export const emptyPanelState: PanelState = {
   status: 'empty',

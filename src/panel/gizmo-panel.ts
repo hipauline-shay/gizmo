@@ -1,6 +1,7 @@
 import * as vscode from 'vscode'
 import { emptyPanelState, type PanelState } from '../shared/messages'
 import { routeMessage, type MessageHandlers } from './message-router'
+import type { SavedItems } from '../shared/fix-items'
 
 export class GizmoPanel {
   private static current: GizmoPanel | undefined
@@ -11,10 +12,19 @@ export class GizmoPanel {
   private constructor(
     private readonly extensionUri: vscode.Uri,
     private readonly handlers: MessageHandlers,
+    private readonly onStateChange: (state: PanelState) => void,
   ) {}
 
-  static getOrCreate(extensionUri: vscode.Uri, handlers: MessageHandlers): GizmoPanel {
-    GizmoPanel.current ??= new GizmoPanel(extensionUri, handlers)
+  static getOrCreate({
+    extensionUri,
+    handlers,
+    onStateChange,
+  }: {
+    extensionUri: vscode.Uri
+    handlers: MessageHandlers
+    onStateChange: (state: PanelState) => void
+  }): GizmoPanel {
+    GizmoPanel.current ??= new GizmoPanel(extensionUri, handlers, onStateChange)
     return GizmoPanel.current
   }
 
@@ -53,6 +63,7 @@ export class GizmoPanel {
   update(patch: Partial<PanelState>): void {
     this.state = { ...this.state, ...patch }
     this.postState()
+    this.onStateChange(this.state)
   }
 
   replaceState(state: PanelState): void {
@@ -64,6 +75,11 @@ export class GizmoPanel {
       provider: state.provider ?? this.state.provider,
     }
     this.postState()
+    this.onStateChange(this.state)
+  }
+
+  restoreItems(items: SavedItems): void {
+    void this.panel?.webview.postMessage({ type: 'restoreItems', items })
   }
 
   postState(): void {

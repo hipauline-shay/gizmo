@@ -67,8 +67,14 @@ export const App = () => {
 
   const scrollByTab = useRef<Record<TabId, number>>({})
   const requirements = useRequirements()
-  const { manualItems, addManualItem } = useManualItems()
+  const { manualItems, setManualItems, addManualItem } = useManualItems()
   const areas = useMemo(() => state.areas ?? [], [state.areas])
+
+  useEffect(() => {
+    const hasNothingToSave = Object.keys(itemState).length === 0 && manualItems.length === 0
+    if (hasNothingToSave) return
+    postMessage({ type: 'saveItems', items: { itemState, manualItems } })
+  }, [itemState, manualItems])
 
   useEffect(() => {
     if (state.specComparison) requirements.mergeComparison(state.specComparison)
@@ -77,6 +83,10 @@ export const App = () => {
   useEffect(() => {
     const handleMessage = (event: MessageEvent<ExtensionToWebviewMessage>) => {
       if (event.data?.type === 'state') setState(event.data.state)
+      if (event.data?.type === 'restoreItems') {
+        setItemState(event.data.items.itemState)
+        setManualItems(event.data.items.manualItems)
+      }
     }
     window.addEventListener('message', handleMessage)
     postMessage({ type: 'ready' })

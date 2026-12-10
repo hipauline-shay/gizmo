@@ -1,19 +1,7 @@
-import type { Evidence, Finding, ProductAnalysis } from '../types/panel'
+import type { Finding, ProductAnalysis } from '../types/panel'
+import type { FixItem, FixLevel, ItemSource } from '../../../src/shared/fix-items'
 
-export type FixLevel = 1 | 2 | 3 | 4
-export type FixStatus = 'open' | 'later' | 'done' | 'dismissed'
-export type ItemSource = 'ai' | 'pm' | 'designer' | 'stakeholder'
-
-export interface FixItem {
-  id: string
-  level: FixLevel
-  kind: string
-  text: string
-  description?: string
-  evidence: Evidence[]
-  createdBy: ItemSource
-  requestedFor?: ItemSource
-}
+export type { FixItem, FixLevel, FixStatus, ItemSource } from '../../../src/shared/fix-items'
 
 // Ids are prefixed with the area so two areas never share an item's done/dismissed status.
 export function buildFixList(analysis: ProductAnalysis, areaId: string): FixItem[] {

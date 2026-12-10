@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.14 — 2026-12-10
+
+- Works with Grok too. Add an xAI API key (from console.x.ai) and Gizmo uses Grok 4.7, about 15 cents per area, the cheapest of the three (change it with the `gizmo.grokModel` setting). xAI keeps requests for 30 days, and the privacy notice says so before your first Grok scan.
+- Your report is still there after you restart the editor: findings, chat, and the items you checked off or added. "Gizmo: Clear Current Analysis" removes it.
+
 ## 1.0.13 — 2026-11-18
 
 - Store listing text only: clearer prices (about 35 cents per area with Claude, about 20 cents with OpenAI), clearer wording on retries and the privacy notice, and the full list of ideas for later. No changes to how Gizmo works.

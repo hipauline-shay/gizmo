@@ -11,18 +11,26 @@ export interface OpenAIProviderOptions {
   logger: Logger
   onCost?: (usd: number) => void
   fetchFn?: typeof fetch
+  // xAI offers the same Responses API at its own fixed address.
+  endpoint?: ResponsesEndpoint
 }
 
-// A fixed address: nothing in the user's shell can reroute the code or the key elsewhere.
-const OPENAI_RESPONSES_URL = 'https://api.openai.com/v1/responses'
+// Fixed addresses: nothing in the user's shell can reroute the code or the key elsewhere.
+export const responsesEndpoints = {
+  openai: 'https://api.openai.com/v1/responses',
+  xai: 'https://api.x.ai/v1/responses',
+} as const
+
+type ResponsesEndpoint = (typeof responsesEndpoints)[keyof typeof responsesEndpoints]
 // Reasoning counts toward this limit, so leave the same room Claude gets.
 const maxOutputTokens = 64000
 
 export class OpenAIProvider extends PromptProvider {
-  readonly name = 'openai'
+  readonly name: string
 
   constructor(private readonly options: OpenAIProviderOptions) {
     super()
+    this.name = options.endpoint === responsesEndpoints.xai ? 'xai' : 'openai'
   }
 
   protected async complete(userPrompt: string): Promise<Completion> {
@@ -35,7 +43,7 @@ export class OpenAIProvider extends PromptProvider {
 
     let response: Response
     try {
-      response = await fetchFn(OPENAI_RESPONSES_URL, {
+      response = await fetchFn(this.options.endpoint ?? responsesEndpoints.openai, {
         method: 'POST',
         headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -44,7 +52,7 @@ export class OpenAIProvider extends PromptProvider {
           input: userPrompt,
           max_output_tokens: maxOutputTokens,
           reasoning: { effort: 'medium' },
-          // OpenAI keeps no copy of the answer for later retrieval.
+          // No copy is kept for later retrieval (xAI still keeps requests 30 days, per its docs).
           store: false,
           // Streaming keeps the connection alive while the model thinks through a long scan.
           stream: true,
@@ -80,10 +88,16 @@ export class OpenAIProvider extends PromptProvider {
   }
 
   private mapHttpError(status: number, body: ErrorBody | undefined): GizmoError {
-    const code = body?.error?.code ?? ''
-    const type = body?.error?.type ?? ''
-    const message = (body?.error?.message ?? '').toLowerCase()
-    if (status === 401 || status === 403) return knownError('auth-failed')
+    const details = typeof body?.error === 'string' ? { message: body.error } : body?.error
+    const code = details?.code ?? ''
+    const type = details?.type ?? ''
+    const rawMessage = details?.message ?? ''
+    const message = rawMessage.toLowerCase()
+    // xAI answers 403 when the account has no credits or hit its spending limit.
+    if (message.includes('credits') || message.includes('spending limit'))
+      return knownError('no-credit')
+    const isBadKey = message.includes('incorrect api key') || message.includes('invalid api key')
+    if (status === 401 || status === 403 || isBadKey) return knownError('auth-failed')
     if (status === 429) {
       if (isOutOfCredit(code, type)) return knownError('no-credit')
       return knownError('rate-limited')
@@ -91,9 +105,11 @@ export class OpenAIProvider extends PromptProvider {
     if (status === 400) {
       if (code === 'context_length_exceeded' || message.includes('context length'))
         return knownError('context-too-large')
-      // OpenAI's validation message describes the request shape, never the code sent.
+      if (message.includes('maximum prompt length') || message.includes('context window'))
+        return knownError('context-too-large')
+      // The validation message describes the request shape, never the code sent.
       this.options.logger.error(
-        `provider rejected request (bad request): ${(body?.error?.message ?? '').slice(0, 400)}`,
+        `provider rejected request (bad request): ${rawMessage.slice(0, 400)}`,
       )
       return knownError('unknown')
     }
@@ -184,13 +200,17 @@ const finishedEventSchema = z.object({
   response: finalResponseSchema,
 })
 
+// OpenAI nests the error in an object; xAI often sends the message as a plain string.
 const errorBodySchema = z.object({
   error: z
-    .object({
-      message: z.string().nullish(),
-      type: z.string().nullish(),
-      code: z.string().nullish(),
-    })
+    .union([
+      z.string(),
+      z.object({
+        message: z.string().nullish(),
+        type: z.string().nullish(),
+        code: z.string().nullish(),
+      }),
+    ])
     .nullish(),
 })
 

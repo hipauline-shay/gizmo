@@ -22,6 +22,7 @@ function createHandlers(): MessageHandlers {
     onOpenEmail: vi.fn(),
     onAddApiKey: vi.fn(),
     onOpenKeyPage: vi.fn(),
+    onSaveItems: vi.fn(),
   }
 }
 
@@ -56,6 +57,16 @@ describe('routeMessage', () => {
     expect(handlers.onAddApiKey).toHaveBeenCalledOnce()
     expect(handlers.onOpenKeyPage).toHaveBeenCalledOnce()
     expect(handlers.onOpenKeyPage).toHaveBeenCalledWith('openai')
+  })
+
+  it('routes saved item changes and drops malformed ones', () => {
+    const handlers = createHandlers()
+    const items = { itemState: { 'a:1': { status: 'done' as const } }, manualItems: [] }
+    routeMessage({ type: 'saveItems', items }, handlers)
+    routeMessage({ type: 'saveItems', items: { itemState: null, manualItems: [] } }, handlers)
+    routeMessage({ type: 'saveItems' }, handlers)
+    expect(handlers.onSaveItems).toHaveBeenCalledOnce()
+    expect(handlers.onSaveItems).toHaveBeenCalledWith(items)
   })
 
   it('routes ask messages with trimmed questions', () => {

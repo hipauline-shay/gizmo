@@ -1,5 +1,6 @@
 import type { ScanTarget, WebviewToExtensionMessage } from '../shared/messages'
 import { isProviderId, type ProviderId } from '../shared/ai-providers'
+import type { SavedItems } from '../shared/fix-items'
 import type { Evidence } from '../analysis/schemas'
 
 export interface MessageHandlers {
@@ -22,6 +23,7 @@ export interface MessageHandlers {
   onOpenEmail(subject: string, body: string): void
   onAddApiKey(): void
   onOpenKeyPage(provider: ProviderId): void
+  onSaveItems(items: SavedItems): void
 }
 
 export function routeMessage(message: unknown, handlers: MessageHandlers): void {
@@ -86,6 +88,9 @@ export function routeMessage(message: unknown, handlers: MessageHandlers): void 
     case 'openKeyPage':
       handlers.onOpenKeyPage(message.provider)
       return
+    case 'saveItems':
+      handlers.onSaveItems(message.items)
+      return
   }
 }
 
@@ -108,6 +113,7 @@ function isWebviewMessage(value: unknown): value is WebviewToExtensionMessage {
   if (record.type === 'openEvidence') return isEvidence(record.evidence)
   if (record.type === 'copy') return typeof record.text === 'string'
   if (record.type === 'openKeyPage') return isProviderId(record.provider)
+  if (record.type === 'saveItems') return isSavedItems(record.items)
   if (record.type === 'openEmail')
     return typeof record.subject === 'string' && typeof record.body === 'string'
   return [
@@ -139,4 +145,10 @@ function isEvidence(value: unknown): value is Evidence {
     typeof record.startLine === 'number' &&
     typeof record.endLine === 'number'
   )
+}
+
+function isSavedItems(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false
+  const { itemState, manualItems } = value as Record<string, unknown>
+  return typeof itemState === 'object' && itemState !== null && Array.isArray(manualItems)
 }

@@ -1,10 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { FixRow } from './fix-row'
 import type { FixItem, FixStatus } from '../lib/build-fix-list'
+import type { ItemStateMap } from '../../../src/shared/fix-items'
 
-export interface ItemStateMap {
-  [id: string]: { status: FixStatus; reason?: string }
-}
+export type { ItemStateMap } from '../../../src/shared/fix-items'
 
 interface FixListProps {
   title?: string

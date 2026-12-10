@@ -60,12 +60,13 @@ const errorCatalog: Record<GizmoErrorCode, ErrorInfo> = {
     code: 'api-key-missing',
     message: 'No API key is configured.',
     action:
-      'Run "Gizmo: Configure AI Provider" to add your Anthropic or OpenAI key. It is stored securely.',
+      'Run "Gizmo: Configure AI Provider" to add your Anthropic, OpenAI or xAI (Grok) key. It is stored securely.',
   },
   'auth-failed': {
     code: 'auth-failed',
     message: 'The AI provider rejected the API key.',
-    action: 'Run "Gizmo: Configure AI Provider" and enter a valid Anthropic or OpenAI API key.',
+    action:
+      'Run "Gizmo: Configure AI Provider" and enter a valid Anthropic, OpenAI or xAI (Grok) API key.',
   },
   'rate-limited': {
     code: 'rate-limited',
@@ -104,7 +105,7 @@ const errorCatalog: Record<GizmoErrorCode, ErrorInfo> = {
     code: 'no-credit',
     message: 'Your AI account has no API credit left.',
     action:
-      'Add a little credit at console.anthropic.com or platform.openai.com (Billing), then try again. Gizmo runs on your own key.',
+      'Add a little credit at console.anthropic.com, platform.openai.com or console.x.ai (Billing), then try again. Gizmo runs on your own key.',
   },
   busy: {
     code: 'busy',

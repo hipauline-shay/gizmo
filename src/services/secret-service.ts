@@ -5,6 +5,7 @@ import type { ProviderId } from '../shared/ai-providers'
 const apiKeySecretIds: Record<ProviderId, string> = {
   anthropic: 'gizmo.anthropic-api-key',
   openai: 'gizmo.openai-api-key',
+  xai: 'gizmo.xai-api-key',
 }
 
 export interface SecretService {

@@ -1,6 +1,6 @@
 import * as vscode from 'vscode'
 import { AnthropicProvider } from './providers/anthropic-provider'
-import { OpenAIProvider } from './providers/openai-provider'
+import { OpenAIProvider, responsesEndpoints } from './providers/openai-provider'
 import { createActiveProvider } from './providers/active-provider'
 import { providerInfo } from './shared/ai-providers'
 import { createSecretService } from './services/secret-service'
@@ -8,6 +8,9 @@ import { createPrivacyConsentService } from './services/privacy-consent-service'
 import { createLogger } from './services/logger'
 import { readSettings } from './services/settings-service'
 import { createProjectMapService } from './services/project-map-service'
+import { createReportStore } from './services/report-store'
+import type { SavedItems } from './shared/fix-items'
+import type { PanelState } from './shared/messages'
 import { runScanProduct } from './commands/scan-product'
 import { GizmoPanel } from './panel/gizmo-panel'
 import type { MessageHandlers } from './panel/message-router'
@@ -40,6 +43,37 @@ export function activate(context: vscode.ExtensionContext): void {
   const logger = createLogger()
   const secretService = createSecretService(context.secrets)
   const mapService = createProjectMapService(context, logger)
+  const reportStore = createReportStore(context.workspaceState)
+  let savedItems: SavedItems = { itemState: {}, manualItems: [] }
+  let hasTriedRestore = false
+
+  const handlePanelStateChange = (state: PanelState): void => {
+    if (services.current.areas.length === 0) return reportStore.clear()
+    if (state.status !== 'ready') return
+    reportStore.save({
+      current: services.current,
+      panel: {
+        areas: state.areas,
+        combined: state.combined,
+        combinedCostUsd: state.combinedCostUsd,
+        chat: state.chat,
+        specComparison: state.specComparison,
+      },
+      items: savedItems,
+    })
+  }
+
+  const restoreSavedReport = (): void => {
+    if (hasTriedRestore) return
+    hasTriedRestore = true
+    const panel = services.getPanel()
+    const saved = reportStore.load()
+    if (!saved || panel.getState().status !== 'empty') return
+    services.current = saved.current
+    if (saved.items) savedItems = saved.items
+    panel.update({ ...saved.panel, status: 'ready', isAsking: false, isComparing: false })
+    panel.restoreItems(savedItems)
+  }
 
   let sessionCostUsd = 0
   const handleCost = (usd: number): void => {
@@ -65,11 +99,23 @@ export function activate(context: vscode.ExtensionContext): void {
           logger,
           onCost: handleCost,
         }),
+        xai: new OpenAIProvider({
+          getApiKey: () => secretService.getApiKey('xai'),
+          getModel: () => readSettings().grokModel,
+          logger,
+          onCost: handleCost,
+          endpoint: responsesEndpoints.xai,
+        }),
       },
       getActive: () => readSettings().provider,
     }),
     mapService,
-    getPanel: () => GizmoPanel.getOrCreate(context.extensionUri, panelHandlers),
+    getPanel: () =>
+      GizmoPanel.getOrCreate({
+        extensionUri: context.extensionUri,
+        handlers: panelHandlers,
+        onStateChange: handlePanelStateChange,
+      }),
     current: { areas: [], specComparisons: {} },
     scan: { isBusy: false },
   }
@@ -88,6 +134,7 @@ export function activate(context: vscode.ExtensionContext): void {
         areaSuggestions: areaSuggestionsFor(services),
       })
       void refreshKeyState(services)
+      restoreSavedReport()
     },
     onChooseFile: (target) => scan(() => runChooseFiles(services, target)),
     onRefresh: (areaId) => {
@@ -114,6 +161,10 @@ export function activate(context: vscode.ExtensionContext): void {
     onOpenEvidence: (evidence) => void openEvidence(services, evidence),
     onCopy: (text) => void vscode.env.clipboard.writeText(text),
     onAddApiKey: () => void promptForApiKey(services),
+    onSaveItems: (items) => {
+      savedItems = items
+      if (services.current.areas.length > 0) handlePanelStateChange(services.getPanel().getState())
+    },
     onOpenKeyPage: (provider) =>
       void vscode.env.openExternal(vscode.Uri.parse(providerInfo[provider].keyPageUrl)),
     onOpenEmail: (subject, body) => {

@@ -8,6 +8,7 @@ describe('detectProviderFromKey', () => {
     expect(detectProviderFromKey('sk-ant-api03-abc')).toBe('anthropic')
     expect(detectProviderFromKey('  sk-proj-abc  ')).toBe('openai')
     expect(detectProviderFromKey('sk-abc')).toBe('openai')
+    expect(detectProviderFromKey(' xai-abc')).toBe('xai')
   })
 
   it('returns undefined for a key it cannot place, so Gizmo asks', () => {
@@ -20,6 +21,7 @@ describe('isProviderId', () => {
   it('accepts only the supported providers', () => {
     expect(isProviderId('anthropic')).toBe(true)
     expect(isProviderId('openai')).toBe(true)
+    expect(isProviderId('xai')).toBe(true)
     expect(isProviderId('gemini')).toBe(false)
     expect(isProviderId(undefined)).toBe(false)
   })
@@ -27,11 +29,12 @@ describe('isProviderId', () => {
 
 describe('createActiveProvider', () => {
   it('sends each request to the provider chosen at that moment', async () => {
-    let active: 'anthropic' | 'openai' = 'anthropic'
+    let active: 'anthropic' | 'openai' | 'xai' = 'anthropic'
     const anthropic = fakeProvider('anthropic')
     const openai = fakeProvider('openai')
+    const xai = fakeProvider('xai')
     const provider = createActiveProvider({
-      providers: { anthropic, openai },
+      providers: { anthropic, openai, xai },
       getActive: () => active,
     })
 

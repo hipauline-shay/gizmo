@@ -6,6 +6,7 @@ export interface Settings {
   provider: ProviderId
   model: string
   openaiModel: string
+  grokModel: string
   limits: ContextLimits
   includeRelatedImports: boolean
   showPrivacyDisclosure: boolean
@@ -18,6 +19,7 @@ export function readSettings(): Settings {
     provider: isProviderId(provider) ? provider : 'anthropic',
     model: config.get<string>('model', 'claude-opus-5-5'),
     openaiModel: config.get<string>('openaiModel', 'gpt-6.1-sol'),
+    grokModel: config.get<string>('grokModel', 'grok-4.7'),
     limits: {
       maxFiles: config.get<number>('maxFiles', defaultLimits.maxFiles),
       maxTotalChars: config.get<number>('maxContextSize', defaultLimits.maxTotalChars),

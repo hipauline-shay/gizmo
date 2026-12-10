@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import type { FixItem, FixLevel, ItemSource } from '../lib/build-fix-list'
+import type { FixLevel, ItemSource, ManualItem } from '../../../src/shared/fix-items'
+
+export type { ManualItem } from '../../../src/shared/fix-items'
 
 export interface NewItemInput {
   level: FixLevel
@@ -8,10 +10,6 @@ export interface NewItemInput {
   description: string
   createdBy: ItemSource
   requestedFor: ItemSource
-}
-
-export interface ManualItem extends FixItem {
-  areaId: string
 }
 
 export function useManualItems() {
@@ -34,5 +32,5 @@ export function useManualItems() {
     ])
   }
 
-  return { manualItems, addManualItem }
+  return { manualItems, setManualItems, addManualItem }
 }

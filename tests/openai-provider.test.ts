@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import { OpenAIProvider, finalFromEvent } from '../src/providers/openai-provider'
+import {
+  OpenAIProvider,
+  finalFromEvent,
+  responsesEndpoints,
+} from '../src/providers/openai-provider'
 import { GizmoError } from '../src/utilities/errors'
 
 describe('OpenAIProvider', () => {
@@ -18,6 +22,28 @@ describe('OpenAIProvider', () => {
     expect(body).toMatchObject({ model: 'gpt-6.1-sol', store: false, stream: true })
     expect(String(body.input)).toContain('Is it done?')
     expect(onCost).toHaveBeenCalledWith(expect.closeTo(0.03))
+  })
+
+  it("sends Grok requests to xAI's fixed address", async () => {
+    const fetchFn = vi.fn(async () => streamOf(completedEvent('Grok answer.')))
+    const provider = new OpenAIProvider({
+      getApiKey: async () => 'xai-test-key',
+      getModel: () => 'grok-4.7',
+      logger: { info: () => undefined, error: () => undefined },
+      fetchFn: fetchFn as typeof fetch,
+      endpoint: responsesEndpoints.xai,
+    })
+
+    expect((await provider.askFollowUp([], 'q')).answer).toBe('Grok answer.')
+    const [url] = fetchFn.mock.calls[0] as unknown as [string]
+    expect(url).toBe('https://api.x.ai/v1/responses')
+    expect(provider.name).toBe('xai')
+  })
+
+  it('reads a data-only stream without event names, as xAI sends it', () => {
+    const response = { ...finishedResponse(), output: [] }
+    const data = `data: ${JSON.stringify({ type: 'response.completed', response })}`
+    expect(finalFromEvent(data)?.status).toBe('completed')
   })
 
   it('reads an answer split across many network chunks', async () => {
@@ -48,6 +74,19 @@ describe('OpenAIProvider', () => {
       'context-too-large',
     ],
     [400, { error: { message: 'Unknown parameter.' } }, 'unknown'],
+    [
+      400,
+      { code: 'Bad request', error: "This model's maximum prompt length is 500000" },
+      'context-too-large',
+    ],
+    [403, { code: 'Forbidden', error: "Your team doesn't have any credits yet." }, 'no-credit'],
+    [
+      403,
+      { code: 'Forbidden', error: 'Your team has reached its monthly spending limit.' },
+      'no-credit',
+    ],
+    [400, { code: 'Bad request', error: 'Incorrect API key provided: xa***.' }, 'auth-failed'],
+    [401, { code: 'Unauthorized', error: 'Incorrect API key provided.' }, 'auth-failed'],
     [503, {}, 'busy'],
   ])('turns HTTP %i into a plain "%s" message', async (status, body, code) => {
     const provider = createProvider({

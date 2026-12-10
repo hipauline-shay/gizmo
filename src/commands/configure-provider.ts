@@ -14,7 +14,7 @@ export async function runConfigureProvider(services: AppServices): Promise<void>
   const actions: ConfigureAction[] = [
     {
       label: 'Add or replace an API key',
-      description: 'Anthropic or OpenAI, Gizmo detects which',
+      description: 'Anthropic, OpenAI or xAI (Grok), Gizmo detects which',
       run: () => promptForApiKey(services),
     },
     ...savedKeys
@@ -44,9 +44,9 @@ export async function runConfigureProvider(services: AppServices): Promise<void>
 
 export async function promptForApiKey(services: AppServices): Promise<void> {
   const value = await vscode.window.showInputBox({
-    title: 'Anthropic or OpenAI API key',
+    title: 'Anthropic, OpenAI or xAI (Grok) API key',
     prompt:
-      'Paste a key from console.anthropic.com or platform.openai.com. It stays on this computer in secure storage and is never shared.',
+      'Paste a key from console.anthropic.com, platform.openai.com or console.x.ai. It stays on this computer in secure storage and is never shared.',
     password: true,
     ignoreFocusOut: true,
     validateInput: (input) =>

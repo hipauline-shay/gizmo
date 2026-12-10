@@ -2,11 +2,12 @@ import * as vscode from 'vscode'
 import { readSettings } from './settings-service'
 import { providerInfo, type ProviderId } from '../shared/ai-providers'
 
-// Consent is per company: agreeing to send code to Anthropic says nothing about OpenAI.
+// Consent is per company: agreeing to send code to Anthropic says nothing about OpenAI or xAI.
 // The Anthropic key predates OpenAI support, so earlier choices are kept.
 const consentStateKeys: Record<ProviderId, string> = {
   anthropic: 'gizmo.privacyConsent',
   openai: 'gizmo.privacyConsent.openai',
+  xai: 'gizmo.privacyConsent.xai',
 }
 
 export interface PrivacyConsentService {
@@ -22,7 +23,7 @@ export function createPrivacyConsentService(globalState: vscode.Memento): Privac
       if (remembered || !settings.showPrivacyDisclosure) return true
 
       const choice = await vscode.window.showInformationMessage(
-        disclosureFor(providerInfo[settings.provider].company),
+        disclosureFor(settings.provider),
         { modal: true },
         'Continue',
         'Continue and remember my choice',
@@ -35,6 +36,9 @@ export function createPrivacyConsentService(globalState: vscode.Memento): Privac
   }
 }
 
-function disclosureFor(company: string): string {
-  return `Gizmo sends the selected code (plus a little related code it imports) to ${company}, using your own API key, to write the review. .env and key files are never sent, and anything that looks like a secret inside code is masked first. Nothing else leaves your computer.`
+function disclosureFor(provider: ProviderId): string {
+  const { company } = providerInfo[provider]
+  const retention =
+    provider === 'xai' ? ` ${company} keeps each request and answer for 30 days.` : ''
+  return `Gizmo sends the selected code (plus a little related code it imports) to ${company}, using your own API key, to write the review. .env and key files are never sent, and anything that looks like a secret inside code is masked first.${retention} Nothing else leaves your computer.`
 }

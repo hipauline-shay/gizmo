@@ -5,14 +5,14 @@ export const ApiKeySetup = () => (
   <section className="key-setup" aria-label="Set up your API key">
     <h2 className="key-setup-title">First, give me a key (2 minutes)</h2>
     <p className="key-setup-copy">
-      Gizmo is free. I run on your own API key from Anthropic (Claude) or OpenAI. Checking one
-      screen or feature costs about 35 cents with Claude or about 20 cents with OpenAI, and I show
-      the price before and after every scan.
+      Gizmo is free. I run on your own API key from Anthropic (Claude), OpenAI or xAI (Grok).
+      Checking one screen or feature costs about 35 cents with Claude, 20 cents with OpenAI or 15
+      cents with Grok, and I show the price before and after every scan.
     </p>
     <ol className="key-setup-steps">
       <li>
         <div className="key-setup-step">
-          <span>Create a key at Anthropic or OpenAI (sign up free, add a little credit).</span>
+          <span>Create a key at Anthropic, OpenAI or xAI (sign up free, add a little credit).</span>
           <div className="key-setup-links">
             {providerIds.map((provider) => (
               <button

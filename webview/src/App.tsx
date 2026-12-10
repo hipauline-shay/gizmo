@@ -16,6 +16,7 @@ import { ShareCard } from './components/share-card'
 import { FollowUpChat } from './components/follow-up-chat'
 import { Toast } from './components/toast'
 import { EmptyState } from './components/empty-state'
+import { SampleBanner } from './components/sample-banner'
 import { LoadingState } from './components/loading-state'
 import { ErrorState } from './components/error-state'
 import { CreateItemModal } from './components/create-item-modal'
@@ -311,7 +312,9 @@ export const App = () => {
       ? 'Adding an area…'
       : state.isCombining
         ? 'Updating the Summary…'
-        : 'Analysis ready'
+        : state.isSample
+          ? 'Sample report'
+          : 'Analysis ready'
   const busyTab =
     rescanningAreaId ?? (isAddingArea ? ADD_TAB : state.isCombining ? SUMMARY_TAB : undefined)
 
@@ -322,7 +325,9 @@ export const App = () => {
           title={headerTitle}
           status={headerStatus}
           rescanAreaId={
-            activeArea && state.addArea?.status !== 'loading' ? activeArea.id : undefined
+            activeArea && !state.isSample && state.addArea?.status !== 'loading'
+              ? activeArea.id
+              : undefined
           }
           onShare={handleShare}
         />
@@ -340,6 +345,7 @@ export const App = () => {
         role="tabpanel"
         aria-labelledby={`tab-${activeTab}`}
       >
+        {state.isSample && <SampleBanner hasApiKey={state.hasApiKey === true} />}
         <GizmoCard
           mood={activeTab === ADD_TAB ? 'happy' : gizmoMood(tabCounts)}
           message={greeting}

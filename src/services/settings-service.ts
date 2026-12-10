@@ -12,6 +12,12 @@ export interface Settings {
   showPrivacyDisclosure: boolean
 }
 
+export function activeModel(settings: Settings): string {
+  if (settings.provider === 'openai') return settings.openaiModel
+  if (settings.provider === 'xai') return settings.grokModel
+  return settings.model
+}
+
 export function readSettings(): Settings {
   const config = vscode.workspace.getConfiguration('gizmo')
   const provider = config.get<string>('provider', 'anthropic')

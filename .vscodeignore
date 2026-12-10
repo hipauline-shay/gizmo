@@ -18,3 +18,4 @@ tsconfig.json
 *.vsix
 CLAUDE.md
 .claude/**
+demo/**

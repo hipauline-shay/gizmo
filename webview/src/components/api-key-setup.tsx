@@ -9,6 +9,16 @@ export const ApiKeySetup = () => (
       Checking one screen or feature costs about 35 cents with Claude, 20 cents with OpenAI or 15
       cents with Grok, and I show the price before and after every scan.
     </p>
+    <div className="key-setup-sample">
+      <span>Not sure yet? See what I'd tell you about a small demo app first.</span>
+      <button
+        type="button"
+        className="ghost-button"
+        onClick={() => postMessage({ type: 'showSample' })}
+      >
+        See a sample report
+      </button>
+    </div>
     <ol className="key-setup-steps">
       <li>
         <div className="key-setup-step">

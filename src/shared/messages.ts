@@ -53,6 +53,8 @@ export interface PanelState {
   cost?: { lastUsd: number; totalUsd: number }
   hasApiKey?: boolean
   provider?: ProviderId
+  // A ready-made report on a made-up demo app, shown before someone adds a key. Never saved.
+  isSample?: boolean
 }
 
 export type ExtensionToWebviewMessage =
@@ -81,6 +83,8 @@ export type WebviewToExtensionMessage =
   | { type: 'addApiKey' }
   | { type: 'openKeyPage'; provider: ProviderId }
   | { type: 'saveItems'; items: SavedItems }
+  | { type: 'showSample' }
+  | { type: 'closeSample' }
 
 export const emptyPanelState: PanelState = {
   status: 'empty',

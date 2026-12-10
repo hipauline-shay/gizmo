@@ -3,7 +3,7 @@ import { randomUUID } from 'crypto'
 import * as vscode from 'vscode'
 import { collectContext } from '../analysis/context-collector'
 import type { AnalysisMeta, ReportArea } from '../analysis/types'
-import { readSettings } from '../services/settings-service'
+import { activeModel, readSettings } from '../services/settings-service'
 import { knownError, toErrorInfo, type ErrorInfo } from '../utilities/errors'
 import { resolveInsideRoot } from '../utilities/paths'
 import { maxReportAreas } from '../utilities/limits'
@@ -131,7 +131,7 @@ export async function runAnalysis(
       excludedFiles: context.excludedFiles.length,
       truncatedFiles: context.truncatedFiles.length,
       maskedSecrets: context.maskedSecrets ?? 0,
-      model: settings.model,
+      model: activeModel(settings),
       costUsd,
       changedDuringScan,
     }

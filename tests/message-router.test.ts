@@ -23,6 +23,8 @@ function createHandlers(): MessageHandlers {
     onAddApiKey: vi.fn(),
     onOpenKeyPage: vi.fn(),
     onSaveItems: vi.fn(),
+    onShowSample: vi.fn(),
+    onCloseSample: vi.fn(),
   }
 }
 
@@ -67,6 +69,14 @@ describe('routeMessage', () => {
     routeMessage({ type: 'saveItems' }, handlers)
     expect(handlers.onSaveItems).toHaveBeenCalledOnce()
     expect(handlers.onSaveItems).toHaveBeenCalledWith(items)
+  })
+
+  it('routes opening and closing the sample report', () => {
+    const handlers = createHandlers()
+    routeMessage({ type: 'showSample' }, handlers)
+    routeMessage({ type: 'closeSample' }, handlers)
+    expect(handlers.onShowSample).toHaveBeenCalledOnce()
+    expect(handlers.onCloseSample).toHaveBeenCalledOnce()
   })
 
   it('routes ask messages with trimmed questions', () => {

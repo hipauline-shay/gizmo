@@ -38,17 +38,18 @@ import {
 import { runOpenPanel } from './commands/open-panel'
 import { runClearAnalysis } from './commands/clear-analysis'
 import { runCompareSpec } from './commands/compare-spec'
+import { sampleReport } from './sample/sample-report'
 
 export function activate(context: vscode.ExtensionContext): void {
   const logger = createLogger()
   const secretService = createSecretService(context.secrets)
   const mapService = createProjectMapService(context, logger)
   const reportStore = createReportStore(context.workspaceState)
-  let savedItems: SavedItems = { itemState: {}, manualItems: [] }
+  let savedItems: SavedItems = noSavedItems
   let hasTriedRestore = false
 
   const handlePanelStateChange = (state: PanelState): void => {
-    if (services.current.areas.length === 0 || state.status !== 'ready') return
+    if (state.isSample || services.current.areas.length === 0 || state.status !== 'ready') return
     reportStore.save({
       current: services.current,
       panel: {
@@ -65,6 +66,51 @@ export function activate(context: vscode.ExtensionContext): void {
   const clearReport = (): void => {
     runClearAnalysis(services)
     reportStore.clear()
+  }
+
+  const showSample = (): void => {
+    const panel = services.getPanel()
+    if (services.current.areas.length > 0) return
+    services.current = structuredClone(sampleReport.current)
+    savedItems = noSavedItems
+    panel.update({
+      ...structuredClone(sampleReport.panel),
+      status: 'ready',
+      isSample: true,
+      isAsking: false,
+      isComparing: false,
+    })
+    panel.restoreItems(noSavedItems)
+  }
+
+  const closeSample = (): void => {
+    if (GizmoPanel.instance?.getState().isSample !== true) return
+    runClearAnalysis(services)
+    savedItems = noSavedItems
+    services.getPanel().restoreItems(noSavedItems)
+  }
+
+  // The sample is a made-up app, so anything that would read files or call the AI explains that instead.
+  const unlessSample = (action: () => void): void => {
+    const state = GizmoPanel.instance?.getState()
+    if (state?.isSample !== true) return action()
+    void explainSample(state.hasApiKey === true)
+  }
+
+  const explainSample = async (hasApiKey: boolean): Promise<void> => {
+    if (hasApiKey) {
+      const choice = await vscode.window.showInformationMessage(
+        'This is a sample report on a made-up app. Close it to check your own project.',
+        'Close sample',
+      )
+      if (choice) closeSample()
+      return
+    }
+    const choice = await vscode.window.showInformationMessage(
+      'This is a sample report on a made-up app. Add your own API key to check your project.',
+      'Add my key',
+    )
+    if (choice) await promptForApiKey(services)
   }
 
   const restoreSavedReport = (): void => {
@@ -140,35 +186,40 @@ export function activate(context: vscode.ExtensionContext): void {
       void refreshKeyState(services)
       restoreSavedReport()
     },
-    onChooseFile: (target) => scan(() => runChooseFiles(services, target)),
-    onRefresh: (areaId) => {
+    onChooseFile: (target) => unlessSample(() => scan(() => runChooseFiles(services, target))),
+    onRefresh: (areaId) => unlessSample(() => {
       const area = findArea(services, areaId)
       if (!area) return
       if (area.source === 'recent') return scan(() => runScanRecent(services, 'add', area.id))
       scan(() => runAnalysis(services, area.selectionPaths, area.flowQuestion, { areaId: area.id }))
-    },
-    onRetry: () => {
+    }),
+    onRetry: () => unlessSample(() => {
       const request = services.scan.lastRequest
       if (!request) return scan(() => runChooseFiles(services, 'new'))
       scan(() => runAnalysis(services, request.paths, request.flowQuestion, request))
-    },
+    }),
     onClear: clearReport,
     onExport: () => void runExportBrief(services),
     onExportTickets: () => void runExportTickets(services),
-    onAsk: (question, label) => void runAskAboutSelection(services, question, label),
-    onAskProduct: (question, target) => scan(() => runAskProduct(services, question, target)),
-    onScanRecent: (target) => scan(() => runScanRecent(services, target)),
+    onAsk: (question, label) =>
+      unlessSample(() => void runAskAboutSelection(services, question, label)),
+    onAskProduct: (question, target) =>
+      unlessSample(() => scan(() => runAskProduct(services, question, target))),
+    onScanRecent: (target) => unlessSample(() => scan(() => runScanRecent(services, target))),
     onResetAddArea: () => services.getPanel().update({ addArea: undefined }),
     onRefreshMap: () => void mapService.refresh(),
-    onScanProduct: () => scan(() => runScanProduct(services)),
-    onCompareSpec: (spec, areaId) => void runCompareSpec(services, spec, areaId),
-    onOpenEvidence: (evidence) => void openEvidence(services, evidence),
+    onScanProduct: () => unlessSample(() => scan(() => runScanProduct(services))),
+    onCompareSpec: (spec, areaId) =>
+      unlessSample(() => void runCompareSpec(services, spec, areaId)),
+    onOpenEvidence: (evidence) => unlessSample(() => void openEvidence(services, evidence)),
     onCopy: (text) => void vscode.env.clipboard.writeText(text),
     onAddApiKey: () => void promptForApiKey(services),
     onSaveItems: (items) => {
       savedItems = items
       if (services.current.areas.length > 0) handlePanelStateChange(services.getPanel().getState())
     },
+    onShowSample: showSample,
+    onCloseSample: closeSample,
     onOpenKeyPage: (provider) =>
       void vscode.env.openExternal(vscode.Uri.parse(providerInfo[provider].keyPageUrl)),
     onOpenEmail: (subject, body) => {
@@ -221,3 +272,5 @@ export function activate(context: vscode.ExtensionContext): void {
 }
 
 export function deactivate(): void {}
+
+const noSavedItems: SavedItems = { itemState: {}, manualItems: [] }

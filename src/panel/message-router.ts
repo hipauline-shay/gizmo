@@ -24,6 +24,8 @@ export interface MessageHandlers {
   onAddApiKey(): void
   onOpenKeyPage(provider: ProviderId): void
   onSaveItems(items: SavedItems): void
+  onShowSample(): void
+  onCloseSample(): void
 }
 
 export function routeMessage(message: unknown, handlers: MessageHandlers): void {
@@ -91,6 +93,12 @@ export function routeMessage(message: unknown, handlers: MessageHandlers): void 
     case 'saveItems':
       handlers.onSaveItems(message.items)
       return
+    case 'showSample':
+      handlers.onShowSample()
+      return
+    case 'closeSample':
+      handlers.onCloseSample()
+      return
   }
 }
 
@@ -126,6 +134,8 @@ function isWebviewMessage(value: unknown): value is WebviewToExtensionMessage {
     'retry',
     'scanProduct',
     'addApiKey',
+    'showSample',
+    'closeSample',
   ].includes(record.type)
 }
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.16 — 2026-12-10
+
+- See a sample report before you add a key: a real Gizmo report on Brew Buddy, a small made-up coffee app, so you can see what you get first.
+- The store page now shows Gizmo in action, and says it works with your Claude, OpenAI or Grok key in VS Code and Cursor.
+
 ## 1.0.15 — 2026-12-10
 
 - Fixed: the saved report now really comes back after a restart. In 1.0.14, opening the panel erased it before it could load.

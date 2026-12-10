@@ -2,7 +2,13 @@
 
 **Gizmo checks what you built with AI, sums it up in plain words, and helps you share it with your team.**
 
-If you build with AI coding tools and also carry the designer, PM, or founder hat, you know the feeling: the code exists, but is it actually done? What's missing? What do I tell the team? Gizmo answers those three questions inside VS Code or Cursor, without you reading the code.
+If you build with AI coding tools and also carry the designer, PM, or founder hat, you know the feeling: the code exists, but is it actually done? What's missing? What do I tell the team? Gizmo answers those three questions inside VS Code or Cursor, without you reading the code. It works with your own Claude, OpenAI or Grok key.
+
+<p align="center">
+  <img src="design/screenshots/gizmo-demo.gif" width="560" alt="Gizmo in action: type checkout, Gizmo scans it, shows one launch blocker and 16 smaller fixes linked to the code, then copies a plain-language team update">
+</p>
+
+Not sure yet? Open the Gizmo panel and click **See a sample report** to see a real report on a small demo app before you add a key.
 
 <p align="center">
   <img src="design/screenshots/3-welcome.jpg" width="260" alt="Add area: type a screen or tap a project area chip, and Gizmo scans it and adds it to the Summary">
